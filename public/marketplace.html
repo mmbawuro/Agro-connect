@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Browse real seller listings for Nigerian grains and legumes. Search and filter by category, price and location.">
+    <meta name="theme-color" content="#123c2d">
+    <title>Marketplace | Agro-Connect Market</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="./css/styles.css">
+    <link rel="stylesheet" href="./css/marketplace.css">
+    <script src="./js/marketplace.js" defer></script>
+  </head>
+  <body class="marketplace-page">
+    <a class="skip-link" href="#marketplace-main">Skip to marketplace listings</a>
+    <header class="site-header">
+      <nav class="navbar navbar-expand-lg container" aria-label="Main navigation">
+        <a class="navbar-brand brand-lockup" href="./index.html" aria-label="Agro-Connect Market home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 42 42" fill="none"><path d="M21 5v31M21 15c-7 0-11-4-11-10 7 0 11 4 11 10Zm0 8c7 0 11-4 11-10-7 0-11 4-11 10Zm0 9c-6 0-9-3-9-8 6 0 9 3 9 8Zm0-17c5 0 8-3 8-8-5 0-8 3-8 8Z" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="brand-text">agro-connect<span>market</span></span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#marketNav" aria-controls="marketNav" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="marketNav">
+          <ul class="navbar-nav mx-auto">
+            <li class="nav-item"><a class="nav-link" href="./index.html">Home</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="./marketplace.html">Marketplace</a></li>
+            <li class="nav-item"><a class="nav-link" href="./index.html#about">About us</a></li>
+            <li class="nav-item"><a class="nav-link" href="./index.html#contact">Contact</a></li>
+          </ul>
+          <div class="nav-actions" id="account-actions">
+            <a class="btn btn-login" href="./login.html">Log in</a>
+            <a class="btn btn-brand btn-sm" href="./register.html">Create account</a>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="marketplace-main">
+      <section class="marketplace-hero">
+        <div class="container marketplace-hero-inner">
+          <p class="eyebrow">Nigeria's agricultural marketplace</p>
+          <h1>Find grains & legumes<br><span>from real sellers.</span></h1>
+          <p>Search current listings and compare offers from registered sellers across Nigeria.</p>
+        </div>
+      </section>
+
+      <section class="container marketplace-content" aria-labelledby="results-title">
+        <form class="marketplace-filters" id="marketplace-filters">
+          <div class="filter-heading">
+            <div>
+              <p class="eyebrow">Refine your search</p>
+              <h2>Find the right listing</h2>
+            </div>
+            <button type="button" class="filter-reset" id="clear-filters">Clear filters</button>
+          </div>
+
+          <label for="market-query">Search products</label>
+          <input id="market-query" name="q" type="search" maxlength="100" placeholder="Product or keyword">
+
+          <label for="market-category">Category</label>
+          <select id="market-category" name="category">
+            <option value="">All categories</option>
+          </select>
+
+          <label for="market-group">Product group</label>
+          <select id="market-group" name="group">
+            <option value="">All groups</option>
+            <option value="grains">Grains</option>
+            <option value="legumes">Legumes</option>
+          </select>
+
+          <fieldset class="price-filter">
+            <legend>Price per unit (₦)</legend>
+            <div class="price-inputs">
+              <div><label class="visually-hidden" for="minimum-price">Minimum price</label><input id="minimum-price" name="minPrice" type="number" min="0" step="0.01" placeholder="Min"></div>
+              <span aria-hidden="true">–</span>
+              <div><label class="visually-hidden" for="maximum-price">Maximum price</label><input id="maximum-price" name="maxPrice" type="number" min="0" step="0.01" placeholder="Max"></div>
+            </div>
+          </fieldset>
+
+          <label for="market-location">Location</label>
+          <input id="market-location" name="location" type="search" maxlength="100" placeholder="State or LGA">
+
+          <button type="submit" class="btn btn-brand filter-submit">Apply filters</button>
+        </form>
+
+        <div class="marketplace-results">
+          <div class="results-heading">
+            <div>
+              <p class="eyebrow">Current seller listings</p>
+              <h2 id="results-title">Browse the marketplace</h2>
+              <p id="results-summary" class="results-summary">Loading listings...</p>
+            </div>
+            <label class="sort-control" for="sort-order">Sort by
+              <select id="sort-order" name="sort">
+                <option value="newest">Newest first</option>
+                <option value="price-low">Price: low to high</option>
+                <option value="price-high">Price: high to low</option>
+              </select>
+            </label>
+          </div>
+          <div class="marketplace-notice" id="marketplace-notice" role="status" aria-live="polite"></div>
+          <div class="marketplace-product-grid" id="marketplace-products" aria-live="polite" aria-busy="true">
+            <p class="marketplace-empty">Loading current listings...</p>
+          </div>
+          <nav class="pagination-nav" id="pagination" aria-label="Marketplace pages" hidden></nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-bottom">
+        <p>© <span id="current-year"></span> Agro-Connect Market. Built for Nigeria's agricultural community.</p>
+        <a href="./index.html">Back to home ↑</a>
+      </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#123c2d">
+    <meta name="description" content="Manage your purchase inquiries on Agro-Connect Market.">
+    <title>Buyer dashboard | Agro-Connect Market</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/public/css/styles.css">
+    <link rel="stylesheet" href="/public/css/dashboard.css">
+    <link rel="stylesheet" href="/public/css/inquiries.css">
+    <link rel="stylesheet" href="/public/css/notifications.css">
+    <link rel="stylesheet" href="/public/css/marketplace.css">
+    <script src="/public/js/marketplace.js" defer></script>
+    <script src="/public/js/dashboard-notifications.js" defer></script>
+    <script src="/public/js/login-notification-popup.js" defer></script>
+    <script src="/public/js/buyer-dashboard.js" defer></script>
+  </head>
+  <body class="dashboard-page">
+    <a class="skip-link" href="#buyer-dashboard-main">Skip to dashboard</a>
+    <header class="site-header dashboard-header">
+      <nav class="navbar container" aria-label="Main navigation">
+        <a class="navbar-brand brand-lockup" href="/" aria-label="Agro-Connect Market home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 42 42" fill="none"><path d="M21 5v31M21 15c-7 0-11-4-11-10 7 0 11 4 11 10Zm0 8c7 0 11-4 11-10-7 0-11 4-11 10Zm0 9c-6 0-9-3-9-8 6 0 9 3 9 8Zm0-17c5 0 8-3 8-8-5 0-8 3-8 8Z" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="brand-text">agro-connect<span>market</span></span>
+        </a>
+        <div class="dashboard-header-actions">
+          <a class="text-link" href="/">Home</a>
+          <a class="btn btn-outline-brand" href="/seller/dashboard">Sell Grains</a>
+          <form id="logout-form" action="/logout" method="post">
+            <button type="submit" class="btn btn-login">Log out</button>
+          </form>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container dashboard-main buyer-dashboard-main" id="buyer-dashboard-main">
+      <section class="dashboard-welcome">
+        <div>
+          <p class="eyebrow">Buyer workspace</p>
+          <h1 id="buyer-greeting">Your inquiries</h1>
+          <p>Keep track of conversations with grains and legumes sellers.</p>
+        </div>
+        <a class="btn btn-brand" href="./marketplace.html">Browse products <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="dashboard-summary buyer-summary" aria-label="Inquiry summary">
+        <article class="summary-card">
+          <span class="summary-label">Inquiries sent</span>
+          <strong id="inquiry-count">—</strong>
+          <span class="summary-detail">Your conversations with sellers</span>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Seller responses</span>
+          <strong id="response-count">—</strong>
+          <span class="summary-detail">Replies received so far</span>
+        </article>
+        <article class="summary-card summary-card-soft">
+          <span class="summary-label">Next step</span>
+          <strong class="summary-word">Find your supply</strong>
+          <span class="summary-detail">Explore current approved listings</span>
+        </article>
+      </section>
+
+      <section class="marketplace-content buyer-marketplace-content" aria-labelledby="results-title">
+        <form class="marketplace-filters" id="marketplace-filters">
+          <div class="filter-heading">
+            <div>
+              <p class="eyebrow">Refine your search</p>
+              <h2>Find the right listing</h2>
+            </div>
+            <button type="button" class="filter-reset" id="clear-filters">Clear filters</button>
+          </div>
+          <label for="market-query">Search products</label>
+          <input id="market-query" name="q" type="search" maxlength="100" placeholder="Product or keyword">
+          <label for="market-category">Category</label>
+          <select id="market-category" name="category"><option value="">All categories</option></select>
+          <label for="market-group">Product group</label>
+          <select id="market-group" name="group">
+            <option value="">All groups</option>
+            <option value="grains">Grains</option>
+            <option value="legumes">Legumes</option>
+          </select>
+          <fieldset class="price-filter">
+            <legend>Price per unit (₦)</legend>
+            <div class="price-inputs">
+              <div><label class="visually-hidden" for="minimum-price">Minimum price</label><input id="minimum-price" name="minPrice" type="number" min="0" step="0.01" placeholder="Min"></div>
+              <span aria-hidden="true">–</span>
+              <div><label class="visually-hidden" for="maximum-price">Maximum price</label><input id="maximum-price" name="maxPrice" type="number" min="0" step="0.01" placeholder="Max"></div>
+            </div>
+          </fieldset>
+          <label for="market-location">Location</label>
+          <input id="market-location" name="location" type="search" maxlength="100" placeholder="State or LGA">
+          <button type="submit" class="btn btn-brand filter-submit">Apply filters</button>
+        </form>
+        <div class="marketplace-results">
+          <div class="results-heading">
+            <div>
+              <p class="eyebrow">Current seller listings</p>
+              <h2 id="results-title">Browse available grains & legumes</h2>
+              <p id="results-summary" class="results-summary">Loading listings...</p>
+            </div>
+            <label class="sort-control" for="sort-order">Sort by
+              <select id="sort-order" name="sort">
+                <option value="newest">Newest first</option>
+                <option value="price-low">Price: low to high</option>
+                <option value="price-high">Price: high to low</option>
+              </select>
+            </label>
+          </div>
+          <div class="marketplace-notice" id="marketplace-notice" role="status" aria-live="polite"></div>
+          <div class="marketplace-product-grid" id="marketplace-products" aria-live="polite" aria-busy="true">
+            <p class="marketplace-empty">Loading current listings...</p>
+          </div>
+          <nav class="pagination-nav" id="pagination" aria-label="Marketplace pages" hidden></nav>
+        </div>
+      </section>
+
+      <section class="buyer-inquiries-section" id="buyer-inquiries" aria-labelledby="buyer-inquiries-title">
+        <div class="dashboard-section-heading">
+          <div>
+            <p class="eyebrow">Your conversations</p>
+            <h2 id="buyer-inquiries-title">Purchase inquiries</h2>
+          </div>
+          <button class="btn btn-outline-brand" id="refresh-inquiries" type="button">Refresh inquiries</button>
+        </div>
+        <div class="inquiry-notice" id="inquiry-notice" role="status" aria-live="polite"></div>
+        <div class="buyer-inquiry-list" id="buyer-inquiries" aria-live="polite" aria-busy="true">
+          <p class="inquiry-empty">Loading your inquiries...</p>
+        </div>
+      </section>
+    </main>
+    <footer class="dashboard-footer">
+      <div class="container"><p>Agro-Connect Market · Grains & legumes, grown together.</p><span id="current-year" hidden></span></div>
+    </footer>
+  </body>
+</html>
