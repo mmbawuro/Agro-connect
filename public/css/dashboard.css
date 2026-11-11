@@ -1,4 +1,4 @@
-.dashboard-page { min-height: 100vh; background: #f7f9f7; }
+.dashboard-page { min-height: 100vh; background: var(--brand-purple-50); }
 .dashboard-header { border-bottom: 1px solid #e8ede8; }
 .dashboard-header .navbar { min-height: 72px; }
 .dashboard-header-actions { display: flex; align-items: center; gap: 18px; }
@@ -53,7 +53,7 @@
 .listing-panel input, .listing-panel select, .listing-panel textarea { width: 100%; min-height: 39px; margin-bottom: 12px; padding: 8px 10px; color: var(--ink); background: #fff; border: 1px solid #dfe6e0; border-radius: 6px; font: inherit; font-size: 11px; }
 .listing-panel textarea { min-height: 83px; resize: vertical; }
 .listing-panel input[type="file"] { padding: 7px; font-size: 10px; }
-.listing-panel input:focus, .listing-panel select:focus, .listing-panel textarea:focus { border-color: #749781; outline: 3px solid #e1ece4; }
+.listing-panel input:focus, .listing-panel select:focus, .listing-panel textarea:focus { border-color: var(--brand-purple-700); outline: 3px solid var(--brand-purple-100); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .form-row > div { min-width: 0; }
 .listing-panel .field-hint { margin: -7px 0 10px; font-size: 9px; }

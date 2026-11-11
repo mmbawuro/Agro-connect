@@ -229,9 +229,11 @@ async function loadUsers() {
       userList.replaceChildren(...data.users.map(renderUser));
     }
     setPagination('user', data.pagination);
+    return true;
   } catch (error) {
     showNotice(error.message || 'Unable to load user accounts.');
     userList.replaceChildren(emptyMessage('User accounts could not be loaded.'));
+    return false;
   } finally {
     userList.setAttribute('aria-busy', 'false');
   }
@@ -267,8 +269,46 @@ function renderUser(user) {
     button.title = 'You cannot deactivate your own administrator account.';
   }
   actions.append(button);
+  const deleteButton = actionButton('Delete account', (control) => deleteUser(user, control), true);
+  deleteButton.setAttribute('aria-label', `Delete account for ${user.fullName}`);
+  if (String(user.id) === currentAdminId) {
+    deleteButton.disabled = true;
+    deleteButton.title = 'You cannot delete your own administrator account.';
+  }
+  actions.append(deleteButton);
   card.append(main, actions);
   return card;
+}
+
+async function deleteUser(user, button) {
+  const accountLabel = `${user.fullName} (${user.email})`;
+  if (!window.confirm(`Permanently delete ${accountLabel}?\n\nTheir product listings and account notifications will be removed. Inquiry messages and seller responses will be retained with the participant name recorded at the time.`)) {
+    return;
+  }
+
+  button.disabled = true;
+  try {
+    const csrfToken = await getCsrfToken();
+    await requestJson(`/api/admin/users/${encodeURIComponent(user.id)}`, {
+      method: 'DELETE',
+      headers: { 'X-CSRF-Token': csrfToken }
+    });
+  } catch (error) {
+    showNotice(error.message || 'Unable to delete this account.');
+    button.disabled = false;
+    return;
+  }
+
+  const [usersRefreshed, overviewResult] = await Promise.all([
+    loadUsers(),
+    loadOverview().then(() => ({ ok: true }), (error) => ({ ok: false, error }))
+  ]);
+  if (!usersRefreshed || !overviewResult.ok) {
+    const detail = overviewResult.ok ? '' : ` ${overviewResult.error.message}`;
+    showNotice(`${accountLabel} was deleted, but dashboard data could not be refreshed.${detail} Reload the page.`);
+    return;
+  }
+  showNotice(`${accountLabel} was permanently deleted.`, true);
 }
 
 async function updateUserStatus(user, isActive, button) {

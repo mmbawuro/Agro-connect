@@ -4,6 +4,7 @@ const {
   getOverview,
   listUsers,
   updateUserStatus,
+  deleteUser,
   listProducts,
   updateProductStatus,
   deleteProduct,
@@ -38,6 +39,12 @@ router.patch('/users/:id/status',
   userIdParam,
   userStatusValidator,
   updateUserStatus
+);
+router.delete('/users/:id',
+  ...adminAuth,
+  adminWriteLimiter,
+  userIdParam,
+  deleteUser
 );
 router.get('/products', ...adminAuth, listProducts);
 router.patch('/products/:id/status',

@@ -28,7 +28,7 @@ async function createInquiry(req, res, next) {
     transactionStarted = true;
 
     const [products] = await connection.execute(
-      `SELECT p.id, p.seller_id AS sellerId, p.name
+      `SELECT p.id, p.seller_id AS sellerId, p.name, s.full_name AS sellerName
        FROM products p
        JOIN users s ON s.id = p.seller_id AND s.is_active = TRUE
        JOIN categories c ON c.id = p.category_id AND c.is_active = TRUE
@@ -54,13 +54,16 @@ async function createInquiry(req, res, next) {
     const requestedQuantity = req.body.requestedQuantity || null;
     const [result] = await connection.execute(
       `INSERT INTO inquiries
-         (product_id, buyer_id, seller_id, product_name_snapshot, requested_quantity, message)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+         (product_id, buyer_id, seller_id, product_name_snapshot,
+          buyer_name_snapshot, seller_name_snapshot, requested_quantity, message)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         products[0].id,
         req.user.id,
         products[0].sellerId,
         products[0].name,
+        req.user.fullName,
+        products[0].sellerName,
         requestedQuantity,
         req.body.message
       ]
@@ -111,11 +114,12 @@ async function listBuyerInquiries(req, res, next) {
       `SELECT i.id, i.product_id AS productId, i.product_name_snapshot AS productName,
               i.requested_quantity AS requestedQuantity, i.message, i.seller_response AS sellerResponse,
               i.status, i.created_at AS createdAt, i.updated_at AS updatedAt,
-              u.full_name AS sellerName, p.state, p.local_government_area AS localGovernmentArea,
+              COALESCE(u.full_name, i.seller_name_snapshot) AS sellerName,
+              p.state, p.local_government_area AS localGovernmentArea,
               (SELECT pi.image_path FROM product_images pi
                WHERE pi.product_id = i.product_id ORDER BY pi.display_order, pi.id LIMIT 1) AS imageUrl
        FROM inquiries i
-       JOIN users u ON u.id = i.seller_id
+       LEFT JOIN users u ON u.id = i.seller_id
        LEFT JOIN products p ON p.id = i.product_id
        WHERE i.buyer_id = ?
        ORDER BY i.created_at DESC, i.id DESC`,
@@ -133,10 +137,11 @@ async function listSellerInquiries(req, res, next) {
       `SELECT i.id, i.product_id AS productId, i.product_name_snapshot AS productName,
               i.requested_quantity AS requestedQuantity, i.message, i.seller_response AS sellerResponse,
               i.status, i.created_at AS createdAt, i.updated_at AS updatedAt,
-              u.full_name AS buyerName, u.email AS buyerEmail, u.phone AS buyerPhone,
+              COALESCE(u.full_name, i.buyer_name_snapshot) AS buyerName,
+              u.email AS buyerEmail, u.phone AS buyerPhone,
               p.quantity_unit AS quantityUnit
        FROM inquiries i
-       JOIN users u ON u.id = i.buyer_id
+       LEFT JOIN users u ON u.id = i.buyer_id
        LEFT JOIN products p ON p.id = i.product_id
        WHERE i.seller_id = ?
        ORDER BY FIELD(i.status, 'new', 'responded', 'closed'), i.created_at DESC, i.id DESC`,

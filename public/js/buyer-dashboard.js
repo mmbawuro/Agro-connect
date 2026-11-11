@@ -1,5 +1,5 @@
 const buyerGreeting = document.querySelector('#buyer-greeting');
-const inquiryList = document.querySelector('#buyer-inquiries');
+const inquiryList = document.querySelector('#buyer-inquiry-list');
 const inquiryNotice = document.querySelector('#inquiry-notice');
 
 function showInquiryNotice(message, success = false) {

@@ -7,7 +7,7 @@ process.env.MYSQL_USER ||= 'test';
 
 const { requireRole } = require('../middleware/require-auth');
 const { queryPool } = require('../config/db');
-const { listUsers } = require('../controllers/admin-controller');
+const { listUsers, deleteUser } = require('../controllers/admin-controller');
 const {
   userIdParam,
   productIdParam,
@@ -36,6 +36,32 @@ function responseRecorder() {
   };
 }
 
+function deletionConnection({ target, admins = [], images = [] }) {
+  const calls = [];
+  let committed = false;
+  let rolledBack = false;
+  const connection = {
+    async beginTransaction() {},
+    async execute(sql, parameters) {
+      calls.push({ sql, parameters });
+      if (sql.includes('FROM users WHERE id = ? FOR UPDATE')) {
+        return [[target].filter(Boolean), []];
+      }
+      if (sql.includes('FROM users WHERE role = ? AND is_active = TRUE FOR UPDATE')) {
+        return [admins, []];
+      }
+      if (sql.includes('FROM product_images')) {
+        return [images, []];
+      }
+      return [{ affectedRows: 1 }, []];
+    },
+    async commit() { committed = true; },
+    async rollback() { rolledBack = true; },
+    release() {}
+  };
+  return { connection, calls, committed: () => committed, rolledBack: () => rolledBack };
+}
+
 test('administrator user listing rejects invalid filters before querying the database', async () => {
   const originalExecute = queryPool.execute;
   let queried = false;
@@ -54,6 +80,82 @@ test('administrator user listing rejects invalid filters before querying the dat
   assert.equal(response.statusCode, 400);
   assert.match(response.body.error, /valid user role/);
   assert.equal(queried, false);
+});
+
+test('administrator account deletion protects the current administrator', async () => {
+  const originalGetConnection = queryPool.getConnection;
+  let connected = false;
+  queryPool.getConnection = async () => { connected = true; };
+  const response = responseRecorder();
+  try {
+    await deleteUser({ params: { id: '12' }, user: { id: '12' } }, response, (error) => { throw error; });
+  } finally {
+    queryPool.getConnection = originalGetConnection;
+  }
+  assert.equal(response.statusCode, 400);
+  assert.match(response.body.error, /own administrator account/);
+  assert.equal(connected, false);
+});
+
+test('administrator account deletion rejects invalid IDs before connecting to the database', async () => {
+  const originalGetConnection = queryPool.getConnection;
+  let connected = false;
+  queryPool.getConnection = async () => { connected = true; };
+  const req = { params: { id: 'not-an-id' }, user: { id: '7' } };
+  const response = responseRecorder();
+  try {
+    await validate([userIdParam], req);
+    await deleteUser(req, response, (error) => { throw error; });
+  } finally {
+    queryPool.getConnection = originalGetConnection;
+  }
+  assert.equal(response.statusCode, 400);
+  assert.match(response.body.error, /correct the highlighted fields/);
+  assert.equal(connected, false);
+});
+
+test('administrator account deletion prevents removing the last active administrator', async () => {
+  const originalGetConnection = queryPool.getConnection;
+  const fake = deletionConnection({
+    target: { id: '12', role: 'admin', isActive: 1 },
+    admins: [{ id: '12' }]
+  });
+  queryPool.getConnection = async () => fake.connection;
+  const response = responseRecorder();
+  try {
+    await deleteUser({ params: { id: '12' }, user: { id: '7' } }, response, (error) => { throw error; });
+  } finally {
+    queryPool.getConnection = originalGetConnection;
+  }
+  assert.equal(response.statusCode, 409);
+  assert.match(response.body.error, /last active administrator/);
+  assert.equal(fake.rolledBack(), true);
+  assert.equal(fake.committed(), false);
+  assert.equal(fake.calls.some(({ sql }) => sql.startsWith('DELETE FROM users')), false);
+});
+
+test('administrator account deletion removes seller listings transactionally', async () => {
+  const originalGetConnection = queryPool.getConnection;
+  const fake = deletionConnection({
+    target: { id: '23', role: 'customer', isActive: 1 },
+    images: [{ imagePath: '/uploads/nonexistent-test-file.jpg' }]
+  });
+  queryPool.getConnection = async () => fake.connection;
+  const response = responseRecorder();
+  try {
+    await deleteUser({ params: { id: '23' }, user: { id: '7' } }, response, (error) => { throw error; });
+  } finally {
+    queryPool.getConnection = originalGetConnection;
+  }
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.body, { id: '23', deleted: true });
+  assert.equal(fake.committed(), true);
+  assert.equal(fake.rolledBack(), false);
+  assert.deepEqual(fake.calls.slice(-2).map(({ sql, parameters }) => [sql, parameters]), [
+    ['DELETE FROM products WHERE seller_id = ?', ['23']],
+    ['DELETE FROM users WHERE id = ?', ['23']]
+  ]);
 });
 
 test('administrator user search parameterizes filters and returns bounded pagination', async () => {

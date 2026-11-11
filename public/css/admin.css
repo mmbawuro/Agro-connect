@@ -37,6 +37,7 @@
 .admin-card-actions button { min-height: 30px; padding: 5px 8px; color: var(--green-800); background: #fff; border: 1px solid #dce5dd; border-radius: 5px; font: inherit; font-size: 9px; font-weight: 650; white-space: nowrap; }
 .admin-card-actions button:hover { background: #f2f7f3; }
 .admin-card-actions button.is-danger { color: #963d37; border-color: #ecd8d6; }
+.admin-card-actions button.is-danger:hover { color: #fff; background: #963d37; border-color: #963d37; }
 .admin-card-actions button:disabled { cursor: wait; opacity: .6; }
 .admin-user-card, .admin-category-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; border: 1px solid #e7ece8; border-radius: 8px; }
 .admin-user-main, .admin-category-main { min-width: 0; }

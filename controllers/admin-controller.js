@@ -80,9 +80,10 @@ async function getOverview(req, res, next) {
            FROM products p JOIN users u ON u.id = p.seller_id
            UNION ALL
            SELECT 'inquiry' AS activityType,
-                  CONCAT('Purchase inquiry: ', i.product_name_snapshot, ' from ', u.full_name) AS description,
+                  CONCAT('Purchase inquiry: ', i.product_name_snapshot, ' from ',
+                         COALESCE(i.buyer_name_snapshot, u.full_name, 'Deleted account')) AS description,
                   i.created_at AS createdAt
-           FROM inquiries i JOIN users u ON u.id = i.buyer_id
+           FROM inquiries i LEFT JOIN users u ON u.id = i.buyer_id
          ) AS recent_activity
          ORDER BY createdAt DESC
          LIMIT 15`
@@ -205,6 +206,82 @@ async function updateUserStatus(req, res, next) {
         await connection.rollback();
       } catch (rollbackError) {
         console.error('Unable to roll back administrator user update:', rollbackError);
+      }
+    }
+    next(error);
+  } finally {
+    if (connection) {
+      connection.release();
+    }
+  }
+}
+
+async function deleteUser(req, res, next) {
+  if (sendValidationErrors(req, res)) {
+    return;
+  }
+  const userId = String(req.params.id);
+  if (userId === String(req.user.id)) {
+    return res.status(400).json({ error: 'You cannot delete your own administrator account.' });
+  }
+
+  let connection;
+  let transactionStarted = false;
+  let imagePaths = [];
+  try {
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    const [targets] = await connection.execute(
+      'SELECT id, role, is_active AS isActive FROM users WHERE id = ? FOR UPDATE',
+      [userId]
+    );
+    if (targets.length === 0) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(404).json({ error: 'User was not found.' });
+    }
+
+    const target = targets[0];
+    if (target.role === 'admin' && target.isActive) {
+      const [activeAdmins] = await connection.execute(
+        'SELECT id FROM users WHERE role = ? AND is_active = TRUE FOR UPDATE',
+        ['admin']
+      );
+      if (activeAdmins.length <= 1) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(409).json({ error: 'The last active administrator cannot be deleted.' });
+      }
+    }
+
+    const [images] = await connection.execute(
+      `SELECT pi.image_path AS imagePath
+       FROM product_images pi
+       JOIN products p ON p.id = pi.product_id
+       WHERE p.seller_id = ?
+       FOR UPDATE`,
+      [userId]
+    );
+    imagePaths = images.map((image) => image.imagePath);
+
+    await connection.execute('DELETE FROM products WHERE seller_id = ?', [userId]);
+    await connection.execute('DELETE FROM users WHERE id = ?', [userId]);
+    await connection.commit();
+    transactionStarted = false;
+
+    for (const imagePath of imagePaths) {
+      await removeImage(imagePath);
+    }
+
+    res.json({ id: userId, deleted: true });
+  } catch (error) {
+    if (transactionStarted && connection) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error('Unable to roll back administrator account deletion:', rollbackError);
       }
     }
     next(error);
@@ -440,6 +517,7 @@ module.exports = {
   getOverview,
   listUsers,
   updateUserStatus,
+  deleteUser,
   listProducts,
   updateProductStatus,
   deleteProduct,

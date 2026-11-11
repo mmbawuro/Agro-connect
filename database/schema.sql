@@ -89,9 +89,11 @@ CREATE TABLE IF NOT EXISTS product_images (
 CREATE TABLE IF NOT EXISTS inquiries (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   product_id BIGINT UNSIGNED NULL,
-  buyer_id BIGINT UNSIGNED NOT NULL,
-  seller_id BIGINT UNSIGNED NOT NULL,
+  buyer_id BIGINT UNSIGNED NULL,
+  seller_id BIGINT UNSIGNED NULL,
   product_name_snapshot VARCHAR(120) NOT NULL,
+  buyer_name_snapshot VARCHAR(120) NOT NULL,
+  seller_name_snapshot VARCHAR(120) NOT NULL,
   requested_quantity DECIMAL(12, 2) NULL,
   message TEXT NOT NULL,
   seller_response TEXT NULL,
@@ -104,10 +106,10 @@ CREATE TABLE IF NOT EXISTS inquiries (
   CONSTRAINT chk_inquiries_quantity CHECK (requested_quantity IS NULL OR requested_quantity > 0),
   CONSTRAINT fk_inquiries_product FOREIGN KEY (product_id)
     REFERENCES products (id) ON UPDATE CASCADE ON DELETE SET NULL,
-  CONSTRAINT fk_inquiries_buyer FOREIGN KEY (buyer_id)
-    REFERENCES users (id) ON UPDATE CASCADE ON DELETE RESTRICT,
-  CONSTRAINT fk_inquiries_seller FOREIGN KEY (seller_id)
-    REFERENCES users (id) ON UPDATE CASCADE ON DELETE RESTRICT
+  CONSTRAINT fk_inquiries_buyer_set_null FOREIGN KEY (buyer_id)
+    REFERENCES users (id) ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT fk_inquiries_seller_set_null FOREIGN KEY (seller_id)
+    REFERENCES users (id) ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS notifications (

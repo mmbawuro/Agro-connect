@@ -5,7 +5,7 @@ const submitButton = document.querySelector('#submit-listing');
 const cancelEditButton = document.querySelector('#cancel-edit');
 const imageInput = document.querySelector('#image');
 const imagePreview = document.querySelector('#image-preview');
-const inquiryList = document.querySelector('#seller-inquiries');
+const inquiryList = document.querySelector('#seller-inquiry-list');
 const inquiryNotice = document.querySelector('#inquiry-notice');
 const currencyFormatter = new Intl.NumberFormat('en-NG', {
   style: 'currency',
