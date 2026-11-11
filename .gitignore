@@ -1,8 +1,20 @@
 node_modules/
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+
+# Logs
 npm-debug.log*
+*.log
+
+# Uploaded files
 public/uploads/*
 !public/uploads/.gitkeep
+
+# Testing
 coverage/
+
+# System files
+.DS_Store
