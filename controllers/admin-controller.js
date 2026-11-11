@@ -1,9 +1,7 @@
-const fs = require('node:fs/promises');
-const path = require('node:path');
 const { validationResult } = require('express-validator');
 const { queryPool: pool } = require('../config/db');
+const { removeProductImage } = require('../services/product-image-storage');
 
-const uploadDirectory = path.join(__dirname, '..', 'public', 'uploads');
 const pageLimit = 50;
 
 function sendValidationErrors(req, res) {
@@ -272,7 +270,7 @@ async function deleteUser(req, res, next) {
     transactionStarted = false;
 
     for (const imagePath of imagePaths) {
-      await removeImage(imagePath);
+      await removeProductImage(imagePath);
     }
 
     res.json({ id: userId, deleted: true });
@@ -417,19 +415,6 @@ async function updateProductStatus(req, res, next) {
   }
 }
 
-async function removeImage(imagePath) {
-  if (!imagePath || !/^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(imagePath)) {
-    return;
-  }
-  try {
-    await fs.unlink(path.join(uploadDirectory, path.basename(imagePath)));
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      console.error('Unable to remove a product image file:', error);
-    }
-  }
-}
-
 async function deleteProduct(req, res, next) {
   if (sendValidationErrors(req, res)) {
     return;
@@ -459,7 +444,7 @@ async function deleteProduct(req, res, next) {
     await connection.commit();
     transactionStarted = false;
     for (const image of images) {
-      await removeImage(image.imagePath);
+      await removeProductImage(image.imagePath);
     }
     res.status(204).end();
   } catch (error) {

@@ -1,11 +1,6 @@
-const { randomUUID } = require('node:crypto');
-const fs = require('node:fs/promises');
-const path = require('node:path');
 const { validationResult } = require('express-validator');
 const { queryPool: pool } = require('../config/db');
-const { getImageExtension } = require('../middleware/product-image-upload');
-
-const uploadDirectory = path.join(__dirname, '..', 'public', 'uploads');
+const { saveProductImage, removeProductImage } = require('../services/product-image-storage');
 
 function sendValidationErrors(req, res) {
   const errors = validationResult(req);
@@ -20,36 +15,12 @@ function sendValidationErrors(req, res) {
   return true;
 }
 
-async function saveImage(file) {
-  if (!file) {
-    return null;
-  }
-
-  const extension = getImageExtension(file);
-  const filename = `${randomUUID()}${extension}`;
-  const absolutePath = path.join(uploadDirectory, filename);
-  await fs.mkdir(uploadDirectory, { recursive: true });
-  await fs.writeFile(absolutePath, file.buffer, { flag: 'wx' });
-
-  return {
-    filename,
-    url: `/uploads/${filename}`,
-    absolutePath
-  };
+function saveImage(file) {
+  return saveProductImage(file);
 }
 
-async function removeImage(imagePath) {
-  if (!imagePath || !/^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(imagePath)) {
-    return;
-  }
-
-  try {
-    await fs.unlink(path.join(uploadDirectory, path.basename(imagePath)));
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      console.error('Unable to remove a product image file:', error);
-    }
-  }
+function removeImage(imagePath) {
+  return removeProductImage(imagePath);
 }
 
 function productInput(req) {

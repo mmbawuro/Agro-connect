@@ -1,0 +1,22 @@
+[build]
+  command = "npm run check"
+  publish = "public"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[server]
+  region = "fra"
+  includedFiles = ["public/**", "views/**"]
+
+[[redirects]]
+  from = "/seller-dashboard.html"
+  to = "/seller/dashboard"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/buyer-dashboard.html"
+  to = "/buyer/dashboard"
+  status = 200
+  force = true

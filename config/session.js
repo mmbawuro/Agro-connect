@@ -30,6 +30,7 @@ const middleware = session({
   name,
   secret: sessionSecret,
   store,
+  proxy: process.env.NODE_ENV === 'production',
   resave: false,
   saveUninitialized: false,
   rolling: true,

@@ -13,10 +13,12 @@ const notFound = require('./middleware/not-found');
 const errorHandler = require('./middleware/error-handler');
 const { middleware: sessionMiddleware } = require('./config/session');
 const { csrfProtection } = require('./middleware/csrf-protection');
+const { imageOrigin } = require('./services/product-image-storage');
 
 const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -26,7 +28,7 @@ app.use(helmet({
       fontSrc: ["'self'", 'https://cdn.jsdelivr.net', 'data:'],
       formAction: ["'self'"],
       frameAncestors: ["'self'"],
-      imgSrc: ["'self'", 'data:', 'https://images.unsplash.com'],
+      imgSrc: ["'self'", 'data:', 'https://images.unsplash.com', ...(imageOrigin ? [imageOrigin] : [])],
       objectSrc: ["'none'"],
       scriptSrc: ["'self'", 'https://cdn.jsdelivr.net'],
       styleSrc: ["'self'", 'https://cdn.jsdelivr.net']
@@ -57,10 +59,16 @@ app.get('/seller/dashboard', requireAuth, requireRole('customer'), (req, res) =>
 app.get('/seller-dashboard.html', requireAuth, requireRole('customer'), (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'seller-dashboard.html'));
 });
+app.get('/public/seller-dashboard.html', requireAuth, requireRole('customer'), (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'seller-dashboard.html'));
+});
 app.get('/buyer/dashboard', requireAuth, requireRole('customer'), (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'buyer-dashboard.html'));
 });
 app.get('/buyer-dashboard.html', requireAuth, requireRole('customer'), (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'buyer-dashboard.html'));
+});
+app.get('/public/buyer-dashboard.html', requireAuth, requireRole('customer'), (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'buyer-dashboard.html'));
 });
 app.get('/admin/dashboard', requireAuth, requireRole('admin'), (req, res) => {
