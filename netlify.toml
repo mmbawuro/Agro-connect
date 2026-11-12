@@ -7,7 +7,15 @@
 
 [server]
   region = "fra"
-  includedFiles = ["public/**", "views/**"]
+  includedFiles = [
+    "public/**",
+    "views/**",
+    "node_modules/@aws-sdk/**",
+    "node_modules/@aws/**",
+    "node_modules/@smithy/**",
+    "node_modules/bowser/**",
+    "node_modules/tslib/**"
+  ]
 
 [[redirects]]
   from = "/seller-dashboard.html"
