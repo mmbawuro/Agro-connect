@@ -21,8 +21,7 @@ if (storageType === 's3') {
     'S3_BUCKET',
     'S3_REGION',
     'S3_ACCESS_KEY_ID',
-    'S3_SECRET_ACCESS_KEY',
-    'S3_PUBLIC_BASE_URL'
+    'S3_SECRET_ACCESS_KEY'
   ];
 
   for (const variable of requiredVariables) {
@@ -31,7 +30,27 @@ if (storageType === 's3') {
     }
   }
 
-  publicBaseUrl = new URL(process.env.S3_PUBLIC_BASE_URL);
+  // PLACEHOLDER: until S3_PUBLIC_BASE_URL is set, image URLs are derived from the
+  // bucket's own address. This only displays images if the bucket allows public
+  // reads at that address (R2/MinIO API endpoints usually don't). Set
+  // S3_PUBLIC_BASE_URL to your public bucket or CDN URL to replace this.
+  // Accept an endpoint given as a bare host (e.g. "s3.example.com") by assuming HTTPS.
+  const endpointValue = process.env.S3_ENDPOINT
+    ? (/^[a-z][a-z0-9+.-]*:\/\//i.test(process.env.S3_ENDPOINT)
+      ? process.env.S3_ENDPOINT
+      : `https://${process.env.S3_ENDPOINT}`)
+    : '';
+
+  let publicBaseUrlValue = process.env.S3_PUBLIC_BASE_URL;
+  if (!publicBaseUrlValue) {
+    publicBaseUrlValue = endpointValue
+      ? `${endpointValue.replace(/\/$/, '')}/${encodeURIComponent(process.env.S3_BUCKET)}`
+      : `https://${process.env.S3_BUCKET}.s3.${process.env.S3_REGION}.amazonaws.com`;
+    console.warn('S3_PUBLIC_BASE_URL is not set; using the bucket address as a placeholder image URL base. '
+      + 'Set S3_PUBLIC_BASE_URL so uploaded product images display reliably.');
+  }
+
+  publicBaseUrl = new URL(publicBaseUrlValue);
   if (publicBaseUrl.protocol !== 'https:' || publicBaseUrl.username || publicBaseUrl.password
       || publicBaseUrl.search || publicBaseUrl.hash) {
     throw new Error('S3_PUBLIC_BASE_URL must be an HTTPS URL without credentials, query, or fragment.');
@@ -40,7 +59,7 @@ if (storageType === 's3') {
   imageOrigin = new URL(publicBaseUrl).origin;
   bucket = process.env.S3_BUCKET;
 
-  const endpoint = process.env.S3_ENDPOINT ? new URL(process.env.S3_ENDPOINT) : undefined;
+  const endpoint = endpointValue ? new URL(endpointValue) : undefined;
   if (endpoint && endpoint.protocol !== 'https:' && process.env.NODE_ENV === 'production') {
     throw new Error('S3_ENDPOINT must use HTTPS in production.');
   }
