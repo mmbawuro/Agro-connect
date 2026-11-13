@@ -70,8 +70,13 @@ if (process.env.NODE_ENV === 'production') {
       }
     }
   }
-  if (process.env.MYSQL_SSL !== 'true') {
+  const insecureTestMode = process.env.MYSQL_SSL === 'false'
+    && process.env.MYSQL_SSL_ALLOW_INSECURE_TEST === 'true';
+  if (process.env.MYSQL_SSL !== 'true' && !insecureTestMode) {
     throw new Error('MYSQL_SSL must be true in production to protect database credentials in transit');
+  }
+  if (insecureTestMode) {
+    console.warn('MYSQL TLS is disabled by MYSQL_SSL_ALLOW_INSECURE_TEST; do not use with real credentials or data.');
   }
 }
 

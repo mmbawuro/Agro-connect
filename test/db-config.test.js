@@ -80,3 +80,33 @@ test('database config rejects unsupported connection URL protocols', () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /MYSQL_URL must include a mysql:\/\/ host/);
 });
+
+test('production database config requires explicit opt-in to disable TLS for testing', () => {
+  const connectionUrl = 'mysql://test_user:test_password@db.example.test:3306/agro_test';
+  const denied = loadDatabaseConfig({
+    NODE_ENV: 'production',
+    MYSQL_URL: connectionUrl,
+    MYSQL_SSL: 'false',
+    MYSQL_SSL_ALLOW_INSECURE_TEST: 'false'
+  }, "require('./config/db')");
+
+  assert.notEqual(denied.status, 0);
+  assert.match(denied.stderr, /MYSQL_SSL must be true in production/);
+
+  const allowed = loadDatabaseConfig({
+    NODE_ENV: 'production',
+    MYSQL_URL: connectionUrl,
+    MYSQL_SSL: 'false',
+    MYSQL_SSL_ALLOW_INSECURE_TEST: 'true'
+  }, `
+    const { sessionPool } = require('./config/db');
+    if (sessionPool.config.connectionConfig.ssl) {
+      throw new Error('TLS should be disabled for this explicit test');
+    }
+    console.log('ok');
+  `);
+
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.match(allowed.stderr, /MYSQL TLS is disabled by MYSQL_SSL_ALLOW_INSECURE_TEST/);
+  assert.equal(allowed.stdout.trim(), 'ok');
+});
