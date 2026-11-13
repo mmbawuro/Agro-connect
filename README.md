@@ -45,7 +45,7 @@ The buyer dashboard includes live marketplace browsing with search, category, lo
 
 The existing MySQL `notifications` table backs the in-app notification bell on buyer, seller, and admin dashboards. The app creates notifications in the same database transaction as product submissions, admin approval/rejection, inquiry creation, and seller responses. Authenticated users can view their own paginated notification history, see unread counts, mark one notification read, or mark all as read through `/api/notifications`; row ownership is enforced in every query. Dashboard bells poll every 30 seconds while the page is visible and link to the relevant inquiry, listing, or admin review section.
 
-For a database created before seller responses were added, apply `database/migrations/001_add_seller_response.sql` once. New databases receive this column from `database/schema.sql`. The migration assumes the database is named `agro_connect_market`.
+For a database created before seller responses were added, apply `database/migrations/001_add_seller_response.sql` once. New databases receive this column from `database/schema.sql`. The database name used by the schema and migrations is `railway`.
 
 For an existing database, apply `database/migrations/003_preserve_inquiries_on_account_deletion.sql` once before deploying account deletion. It snapshots inquiry participant names and allows historical inquiries and seller responses to remain after a participant account is permanently deleted.
 

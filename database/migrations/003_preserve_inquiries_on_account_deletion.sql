@@ -1,4 +1,4 @@
-USE agro_connect_market;
+USE railway;
 
 ALTER TABLE inquiries
   ADD COLUMN buyer_name_snapshot VARCHAR(120) NULL AFTER product_name_snapshot,

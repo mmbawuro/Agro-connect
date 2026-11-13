@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validationResult } = require('express-validator');
 
-process.env.MYSQL_DATABASE ||= 'agro_connect_market';
+process.env.MYSQL_DATABASE ||= 'railway';
 process.env.MYSQL_USER ||= 'test';
 
 const { requireRole } = require('../middleware/require-auth');

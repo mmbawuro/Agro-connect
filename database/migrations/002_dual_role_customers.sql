@@ -1,4 +1,4 @@
-USE agro_connect_market;
+USE railway;
 
 ALTER TABLE users
   MODIFY role ENUM('buyer', 'seller', 'customer', 'admin') NOT NULL DEFAULT 'customer';

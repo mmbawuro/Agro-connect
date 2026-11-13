@@ -1,8 +1,8 @@
-CREATE DATABASE IF NOT EXISTS agro_connect_market
+CREATE DATABASE IF NOT EXISTS railway
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE agro_connect_market;
+USE railway;
 
 CREATE TABLE IF NOT EXISTS sessions (
   session_id VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,

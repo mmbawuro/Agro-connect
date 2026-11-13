@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { validationResult } = require('express-validator');
 const bcrypt = require('bcrypt');
 
-process.env.MYSQL_DATABASE ||= 'agro_connect_market';
+process.env.MYSQL_DATABASE ||= 'railway';
 process.env.MYSQL_USER ||= 'test';
 
 const { csrfProtection } = require('../middleware/csrf-protection');
