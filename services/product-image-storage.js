@@ -35,16 +35,22 @@ if (storageType === 's3') {
     }
   }
 
-  publicBaseUrl = new URL(process.env.S3_PUBLIC_BASE_URL);
-  if (publicBaseUrl.protocol !== 'https:' || publicBaseUrl.username || publicBaseUrl.password
-      || publicBaseUrl.search || publicBaseUrl.hash) {
-    throw new Error('S3_PUBLIC_BASE_URL must be an HTTPS URL without credentials, query, or fragment.');
-  }
-  publicBaseUrl = publicBaseUrl.toString().replace(/\/$/, '');
-  imageOrigin = new URL(publicBaseUrl).origin;
   bucket = process.env.S3_BUCKET;
+  const endpointValue = process.env.S3_ENDPOINT;
+  let endpoint;
+  if (endpointValue) {
+    try {
+      endpoint = new URL(endpointValue);
+    } catch {
+      throw new Error('S3_ENDPOINT must be a valid HTTP or HTTPS URL.');
+    }
 
-  const endpoint = endpointValue ? new URL(endpointValue) : undefined;
+    if (!['http:', 'https:'].includes(endpoint.protocol) || !endpoint.hostname
+        || endpoint.pathname !== '/' || endpoint.username || endpoint.password
+        || endpoint.search || endpoint.hash) {
+      throw new Error('S3_ENDPOINT must be an HTTP or HTTPS origin without credentials, path, query, or fragment.');
+    }
+  }
   if (endpoint && endpoint.protocol !== 'https:' && process.env.NODE_ENV === 'production') {
     throw new Error('S3_ENDPOINT must use HTTPS in production.');
   }
