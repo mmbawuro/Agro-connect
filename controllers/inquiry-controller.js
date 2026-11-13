@@ -1,5 +1,6 @@
 const { validationResult } = require('express-validator');
 const { queryPool: pool } = require('../config/db');
+const { getProductImageUrl } = require('../services/product-image-storage');
 
 function sendValidationErrors(req, res) {
   const errors = validationResult(req);
@@ -125,7 +126,11 @@ async function listBuyerInquiries(req, res, next) {
        ORDER BY i.created_at DESC, i.id DESC`,
       [req.user.id]
     );
-    res.json({ inquiries });
+    const inquiriesWithSignedImages = await Promise.all(inquiries.map(async (inquiry) => ({
+      ...inquiry,
+      imageUrl: await getProductImageUrl(inquiry.imageUrl)
+    })));
+    res.json({ inquiries: inquiriesWithSignedImages });
   } catch (error) {
     next(error);
   }

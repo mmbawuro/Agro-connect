@@ -1,7 +1,13 @@
 const { randomUUID } = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { DeleteObjectCommand, PutObjectCommand, S3Client } = require('@aws-sdk/client-s3');
+const {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client
+} = require('@aws-sdk/client-s3');
+const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { getImageExtension } = require('../middleware/product-image-upload');
 
 const uploadDirectory = path.join(__dirname, '..', 'public', 'uploads');
@@ -13,7 +19,6 @@ if (!['local', 's3'].includes(storageType)) {
 
 let s3Client;
 let bucket;
-let publicBaseUrl;
 let imageOrigin;
 
 if (storageType === 's3') {
@@ -21,8 +26,7 @@ if (storageType === 's3') {
     'S3_BUCKET',
     'S3_REGION',
     'S3_ACCESS_KEY_ID',
-    'S3_SECRET_ACCESS_KEY',
-    'S3_PUBLIC_BASE_URL'
+    'S3_SECRET_ACCESS_KEY'
   ];
 
   for (const variable of requiredVariables) {
@@ -31,19 +35,15 @@ if (storageType === 's3') {
     }
   }
 
-  publicBaseUrl = new URL(process.env.S3_PUBLIC_BASE_URL);
-  if (publicBaseUrl.protocol !== 'https:' || publicBaseUrl.username || publicBaseUrl.password
-      || publicBaseUrl.search || publicBaseUrl.hash) {
-    throw new Error('S3_PUBLIC_BASE_URL must be an HTTPS URL without credentials, query, or fragment.');
-  }
-  publicBaseUrl = publicBaseUrl.toString().replace(/\/$/, '');
-  imageOrigin = new URL(publicBaseUrl).origin;
   bucket = process.env.S3_BUCKET;
 
   const endpoint = process.env.S3_ENDPOINT ? new URL(process.env.S3_ENDPOINT) : undefined;
   if (endpoint && endpoint.protocol !== 'https:' && process.env.NODE_ENV === 'production') {
     throw new Error('S3_ENDPOINT must use HTTPS in production.');
   }
+  imageOrigin = endpoint
+    ? endpoint.origin
+    : `https://${bucket}.s3.${process.env.S3_REGION}.amazonaws.com`;
 
   s3Client = new S3Client({
     region: process.env.S3_REGION,
@@ -77,10 +77,39 @@ async function saveProductImage(file) {
     Body: file.buffer,
     ContentLength: file.buffer.length,
     ContentType: file.mimetype,
-    CacheControl: 'public, max-age=31536000, immutable'
+    CacheControl: 'private, max-age=900'
   }));
 
-  return { url: `${publicBaseUrl}/${key}` };
+  return { url: `s3://${bucket}/${key}` };
+}
+
+async function getProductImageUrl(imagePath) {
+  if (typeof imagePath !== 'string' || imagePath.length === 0 || imagePath.startsWith('/uploads/')) {
+    return imagePath || null;
+  }
+
+  if (!s3Client) {
+    return imagePath;
+  }
+
+  let storedObject;
+  try {
+    storedObject = new URL(imagePath);
+  } catch {
+    return imagePath;
+  }
+
+  const key = storedObject.pathname.slice(1);
+  if (storedObject.protocol !== 's3:' || storedObject.hostname !== bucket
+      || !/^products\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(key)) {
+    return imagePath;
+  }
+
+  return getSignedUrl(
+    s3Client,
+    new GetObjectCommand({ Bucket: bucket, Key: key }),
+    { expiresIn: 900 }
+  );
 }
 
 async function removeLocalImage(imagePath) {
@@ -110,20 +139,15 @@ async function removeProductImage(imagePath) {
     return;
   }
 
-  let url;
+  let storedObject;
   try {
-    url = new URL(imagePath);
+    storedObject = new URL(imagePath);
   } catch {
     return;
   }
 
-  const base = new URL(publicBaseUrl);
-  const basePath = base.pathname.replace(/\/$/, '');
-  const key = url.pathname.startsWith(`${basePath}/`)
-    ? url.pathname.slice(basePath.length + 1)
-    : '';
-
-  if (url.origin !== base.origin || url.search || url.hash
+  const key = storedObject.pathname.slice(1);
+  if (storedObject.protocol !== 's3:' || storedObject.hostname !== bucket
       || !/^products\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(key)) {
     return;
   }
@@ -135,4 +159,4 @@ async function removeProductImage(imagePath) {
   }
 }
 
-module.exports = { imageOrigin, saveProductImage, removeProductImage };
+module.exports = { imageOrigin, getProductImageUrl, saveProductImage, removeProductImage };

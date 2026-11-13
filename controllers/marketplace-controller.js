@@ -1,5 +1,13 @@
 const { queryPool: pool } = require('../config/db');
 const { parseMarketplaceFilters, buildMarketplaceWhere } = require('../models/marketplace-query');
+const { getProductImageUrl } = require('../services/product-image-storage');
+
+async function addSignedProductImageUrls(products) {
+  return Promise.all(products.map(async (product) => ({
+    ...product,
+    imageUrl: await getProductImageUrl(product.imageUrl)
+  })));
+}
 
 const productSelect = `SELECT p.id, p.category_id AS categoryId, c.name AS category,
                               c.group_name AS categoryGroup, p.name, p.description,
@@ -51,7 +59,7 @@ async function listFeaturedProducts(req, res, next) {
        ORDER BY p.created_at DESC, p.id DESC
        LIMIT 4`
     );
-    res.json({ products });
+    res.json({ products: await addSignedProductImageUrls(products) });
   } catch (error) {
     next(error);
   }
@@ -87,7 +95,7 @@ async function listProducts(req, res, next) {
 
     const total = Number(countRows[0].total);
     res.json({
-      products,
+      products: await addSignedProductImageUrls(products),
       pagination: {
         page: filters.page,
         pageSize: filters.pageSize,
@@ -123,7 +131,12 @@ async function getProduct(req, res, next) {
     if (products.length === 0) {
       return res.status(404).json({ error: 'Product listing was not found.' });
     }
-    res.json({ product: products[0] });
+    res.json({
+      product: {
+        ...products[0],
+        imageUrl: await getProductImageUrl(products[0].imageUrl)
+      }
+    });
   } catch (error) {
     next(error);
   }

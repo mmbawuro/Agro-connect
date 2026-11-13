@@ -1,6 +1,10 @@
 const { validationResult } = require('express-validator');
 const { queryPool: pool } = require('../config/db');
-const { saveProductImage, removeProductImage } = require('../services/product-image-storage');
+const {
+  getProductImageUrl,
+  saveProductImage,
+  removeProductImage
+} = require('../services/product-image-storage');
 
 function sendValidationErrors(req, res) {
   const errors = validationResult(req);
@@ -63,7 +67,11 @@ async function listSellerProducts(req, res, next) {
        ORDER BY p.created_at DESC, p.id DESC`,
       [req.user.id]
     );
-    res.json({ products });
+    const productsWithSignedImages = await Promise.all(products.map(async (product) => ({
+      ...product,
+      imageUrl: await getProductImageUrl(product.imageUrl)
+    })));
+    res.json({ products: productsWithSignedImages });
   } catch (error) {
     next(error);
   }
@@ -80,6 +88,7 @@ async function createProduct(req, res, next) {
 
   try {
     savedImage = await saveImage(req.file);
+    const imageUrl = await getProductImageUrl(savedImage && savedImage.url);
     connection = await pool.getConnection();
     await connection.beginTransaction();
     transactionStarted = true;
@@ -125,7 +134,7 @@ async function createProduct(req, res, next) {
     await connection.commit();
     transactionStarted = false;
     res.status(201).json({
-      product: { id: String(result.insertId), ...input, status: 'pending', availability: 'available', imageUrl: savedImage?.url || null }
+      product: { id: String(result.insertId), ...input, status: 'pending', availability: 'available', imageUrl }
     });
   } catch (error) {
     if (transactionStarted && connection) {
@@ -153,6 +162,7 @@ async function updateProduct(req, res, next) {
   let oldImagePaths = [];
   let connection;
   let transactionStarted = false;
+  let imageUrl;
 
   try {
     savedImage = await saveImage(req.file);
@@ -176,6 +186,8 @@ async function updateProduct(req, res, next) {
       await removeImage(savedImage && savedImage.url);
       return res.status(404).json({ error: 'Product listing was not found.' });
     }
+
+    imageUrl = await getProductImageUrl(savedImage ? savedImage.url : existing[0].imagePath);
 
     const [categories] = await connection.execute(
       'SELECT id FROM categories WHERE id = ? AND is_active = TRUE',
@@ -224,7 +236,7 @@ async function updateProduct(req, res, next) {
         ...input,
         status: 'pending',
         availability: existing[0].availability,
-        imageUrl: savedImage?.url || existing[0].imagePath
+        imageUrl
       }
     });
   } catch (error) {

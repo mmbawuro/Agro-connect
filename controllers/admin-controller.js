@@ -1,6 +1,9 @@
 const { validationResult } = require('express-validator');
 const { queryPool: pool } = require('../config/db');
-const { removeProductImage } = require('../services/product-image-storage');
+const {
+  getProductImageUrl,
+  removeProductImage
+} = require('../services/product-image-storage');
 
 const pageLimit = 50;
 
@@ -337,7 +340,10 @@ async function listProducts(req, res, next) {
     ]);
     const total = Number(countRows[0].total);
     res.json({
-      products,
+      products: await Promise.all(products.map(async (product) => ({
+        ...product,
+        imageUrl: await getProductImageUrl(product.imageUrl)
+      }))),
       pagination: {
         page: filters.page,
         pageSize: pageLimit,
